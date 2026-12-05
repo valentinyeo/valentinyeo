@@ -1,0 +1,70 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: README exists and is non-empty
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -s README.md
+          if [ ! "$(tr -d '[:space:]' < README.md)" ]; then
+            echo "README.md has no visible content"
+            exit 1
+          fi
+
+      - name: No em dashes
+        run: |
+          set -euo pipefail
+          if grep -n $'\u2014' README.md; then
+            echo "README.md contains em dashes; use commas, colons or full stops"
+            exit 1
+          fi
+
+      - name: Markdown link sanity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          text = Path("README.md").read_text(encoding="utf-8")
+          errors = []
+
+          link = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
+          spans = []
+          for match in link.finditer(text):
+              spans.append(match.span())
+              label, target = match.group(1), match.group(2).strip()
+              line = text.count("\n", 0, match.start()) + 1
+              if "[" in label:
+                  errors.append(f"line {line}: nested brackets in link label {label!r}")
+              if not target:
+                  errors.append(f"line {line}: empty link target for {label!r}")
+                  continue
+              if " " in target:
+                  errors.append(f"line {line}: unencoded space in link target {target!r}")
+              if not re.match(r"^(https?://|mailto:|#|\.{0,2}/)", target):
+                  errors.append(f"line {line}: link target needs https:// or a relative path, got {target!r}")
+
+          opens = [m.start() for m in re.finditer(r"\]\(", text)]
+          for pos in opens:
+              if not any(start <= pos < end for start, end in spans):
+                  line = text.count("\n", 0, pos) + 1
+                  errors.append(f"line {line}: '](' without a matching '[label](target)' link")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("links OK")
+          PY
