@@ -11,5 +11,4 @@ Work with me: [valentinyeo.com](https://valentinyeo.com?src=github-profile) · [
 
 ## Proof
 
-- **1,737 pull requests in 30 days.** [How I run Hypertask with an AI agent fleet](https://valentinyeo.com/writing/hypertask-agent-fleet?src=github-profile)
 - **CRO track record.** +49.65% conversion across 238 tests (BayBella), 2x conversion (Truely & IDA), 5 to 120+ tests/quarter (Eduki).
